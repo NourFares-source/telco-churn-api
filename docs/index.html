@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telco Customer Churn Estimator</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Telco Customer Churn Estimator</h1>
+      <p>Interactive client for FastAPI <code>POST /predict</code> with live probability threshold tuning.</p>
+    </header>
+
+    <section class="card">
+      <h2>API Endpoint &amp; Health</h2>
+      <div class="row-inline">
+        <label class="field" style="flex: 1 1 320px;">
+          Base API URL
+          <input id="apiUrl" type="url" value="http://127.0.0.1:8000" />
+        </label>
+        <button id="checkHealthBtn" type="button" class="secondary">Check /health</button>
+        <span id="healthPill" class="status-pill">Not checked</span>
+      </div>
+    </section>
+
+    <form id="predictForm" class="card">
+      <h2>Customer Profile</h2>
+      <div class="grid">
+        <label class="field">
+          Gender
+          <select name="gender">
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+          </select>
+        </label>
+        <label class="field">
+          Senior Citizen
+          <select name="SeniorCitizen">
+            <option value="0" selected>0 (No)</option>
+            <option value="1">1 (Yes)</option>
+          </select>
+        </label>
+        <label class="field">
+          Partner
+          <select name="Partner">
+            <option value="Yes">Yes</option>
+            <option value="No" selected>No</option>
+          </select>
+        </label>
+        <label class="field">
+          Dependents
+          <select name="Dependents">
+            <option value="Yes">Yes</option>
+            <option value="No" selected>No</option>
+          </select>
+        </label>
+        <label class="field">
+          Tenure (months)
+          <input name="tenure" type="number" min="0" max="120" value="6" required />
+        </label>
+        <label class="field">
+          Phone Service
+          <select name="PhoneService">
+            <option value="Yes" selected>Yes</option>
+            <option value="No">No</option>
+          </select>
+        </label>
+        <label class="field">
+          Multiple Lines
+          <select name="MultipleLines">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+            <option value="No phone service">No phone service</option>
+          </select>
+        </label>
+        <label class="field">
+          Internet Service
+          <select name="InternetService">
+            <option value="Fiber optic" selected>Fiber optic</option>
+            <option value="DSL">DSL</option>
+            <option value="No">No</option>
+          </select>
+        </label>
+        <label class="field">
+          Online Security
+          <select name="OnlineSecurity">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+            <option value="No internet service">No internet service</option>
+          </select>
+        </label>
+        <label class="field">
+          Online Backup
+          <select name="OnlineBackup">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+            <option value="No internet service">No internet service</option>
+          </select>
+        </label>
+        <label class="field">
+          Device Protection
+          <select name="DeviceProtection">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+            <option value="No internet service">No internet service</option>
+          </select>
+        </label>
+        <label class="field">
+          Tech Support
+          <select name="TechSupport">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+            <option value="No internet service">No internet service</option>
+          </select>
+        </label>
+        <label class="field">
+          Streaming TV
+          <select name="StreamingTV">
+            <option value="Yes" selected>Yes</option>
+            <option value="No">No</option>
+            <option value="No internet service">No internet service</option>
+          </select>
+        </label>
+        <label class="field">
+          Streaming Movies
+          <select name="StreamingMovies">
+            <option value="No" selected>No</option>
+            <option value="Yes">Yes</option>
+            <option value="No internet service">No internet service</option>
+          </select>
+        </label>
+        <label class="field">
+          Contract
+          <select name="Contract">
+            <option value="Month-to-month" selected>Month-to-month</option>
+            <option value="One year">One year</option>
+            <option value="Two year">Two year</option>
+          </select>
+        </label>
+        <label class="field">
+          Paperless Billing
+          <select name="PaperlessBilling">
+            <option value="Yes" selected>Yes</option>
+            <option value="No">No</option>
+          </select>
+        </label>
+        <label class="field">
+          Payment Method
+          <select name="PaymentMethod">
+            <option value="Electronic check" selected>Electronic check</option>
+            <option value="Mailed check">Mailed check</option>
+            <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+            <option value="Credit card (automatic)">Credit card (automatic)</option>
+          </select>
+        </label>
+        <label class="field">
+          Monthly Charges ($)
+          <input name="MonthlyCharges" type="number" step="0.01" min="0" max="10000" value="84.50" required />
+        </label>
+        <label class="field">
+          Total Charges ($) (optional)
+          <input name="TotalCharges" type="text" placeholder="blank -> median imputed" value="507.0" />
+        </label>
+      </div>
+
+      <div class="threshold-box">
+        <div class="threshold-header">
+          <label for="thresholdSlider"><strong>Decision Threshold</strong></label>
+          <span id="thresholdValue">0.50</span>
+        </div>
+        <input id="thresholdSlider" type="range" min="0.05" max="0.95" step="0.01" value="0.50" />
+      </div>
+
+      <div class="actions">
+        <button id="predictBtn" type="submit">Predict Churn</button>
+        <button id="fillHighRiskBtn" type="button" class="secondary">Load High-Risk Sample</button>
+        <button id="fillBlankChargesBtn" type="button" class="secondary">Load Tenure=0 Blank TotalCharges</button>
+      </div>
+    </form>
+
+    <section class="card">
+      <h2>Prediction Result</h2>
+      <div class="result-grid">
+        <div class="metric">
+          <div class="label">Churn Probability</div>
+          <div id="probValue" class="value">—</div>
+        </div>
+        <div class="metric">
+          <div class="label">Predicted Churn</div>
+          <div id="predValue" class="value">—</div>
+        </div>
+        <div class="metric">
+          <div class="label">Risk Tier</div>
+          <div id="tierValue" class="value">—</div>
+        </div>
+        <div class="metric">
+          <div class="label">Threshold Used</div>
+          <div id="threshUsedValue" class="value">—</div>
+        </div>
+      </div>
+      <pre id="rawJson">Waiting for a prediction...</pre>
+    </section>
+  </main>
+
+  <script>
+    const apiUrlInput = document.getElementById("apiUrl");
+    const checkHealthBtn = document.getElementById("checkHealthBtn");
+    const healthPill = document.getElementById("healthPill");
+    const form = document.getElementById("predictForm");
+    const slider = document.getElementById("thresholdSlider");
+    const thresholdValue = document.getElementById("thresholdValue");
+    const rawJson = document.getElementById("rawJson");
+
+    const probValue = document.getElementById("probValue");
+    const predValue = document.getElementById("predValue");
+    const tierValue = document.getElementById("tierValue");
+    const threshUsedValue = document.getElementById("threshUsedValue");
+
+    const baseUrl = () => apiUrlInput.value.trim().replace(/\/+$/, "");
+
+    slider.addEventListener("input", () => {
+      thresholdValue.textContent = Number(slider.value).toFixed(2);
+    });
+
+    checkHealthBtn.addEventListener("click", async () => {
+      healthPill.textContent = "Checking...";
+      healthPill.className = "status-pill";
+      try {
+        const res = await fetch(`${baseUrl()}/health`);
+        const data = await res.json();
+        healthPill.textContent = `${data.status} (${data.model_name})`;
+        healthPill.classList.add(data.model_loaded ? "ok" : "degraded");
+      } catch (err) {
+        healthPill.textContent = "Unreachable";
+        healthPill.classList.add("degraded");
+        rawJson.textContent = String(err);
+      }
+    });
+
+    function buildPayload() {
+      const fd = new FormData(form);
+      const rawTotal = String(fd.get("TotalCharges") ?? "").trim();
+      return {
+        gender: fd.get("gender"),
+        SeniorCitizen: Number(fd.get("SeniorCitizen")),
+        Partner: fd.get("Partner"),
+        Dependents: fd.get("Dependents"),
+        tenure: Number(fd.get("tenure")),
+        PhoneService: fd.get("PhoneService"),
+        MultipleLines: fd.get("MultipleLines"),
+        InternetService: fd.get("InternetService"),
+        OnlineSecurity: fd.get("OnlineSecurity"),
+        OnlineBackup: fd.get("OnlineBackup"),
+        DeviceProtection: fd.get("DeviceProtection"),
+        TechSupport: fd.get("TechSupport"),
+        StreamingTV: fd.get("StreamingTV"),
+        StreamingMovies: fd.get("StreamingMovies"),
+        Contract: fd.get("Contract"),
+        PaperlessBilling: fd.get("PaperlessBilling"),
+        PaymentMethod: fd.get("PaymentMethod"),
+        MonthlyCharges: Number(fd.get("MonthlyCharges")),
+        TotalCharges: rawTotal === "" ? null : Number(rawTotal),
+        threshold: Number(slider.value),
+      };
+    }
+
+    async function runPrediction() {
+      const payload = buildPayload();
+      rawJson.textContent = "Requesting /predict...";
+      try {
+        const res = await fetch(`${baseUrl()}/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        rawJson.textContent = JSON.stringify(data, null, 2);
+
+        if (!res.ok) {
+          probValue.textContent = `HTTP ${res.status}`;
+          predValue.textContent = "—";
+          tierValue.textContent = "—";
+          threshUsedValue.textContent = "—";
+          return;
+        }
+
+        probValue.textContent = `${(data.churn_probability * 100).toFixed(2)}%`;
+        predValue.textContent = data.predicted_churn ? "YES (Churn)" : "NO (Stay)";
+        tierValue.textContent = String(data.risk_tier).toUpperCase();
+        tierValue.className = `value tier-${data.risk_tier}`;
+        threshUsedValue.textContent = Number(data.threshold_used).toFixed(3);
+      } catch (err) {
+        rawJson.textContent = String(err);
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await runPrediction();
+    });
+
+    // Re-run on threshold release if a prediction was already rendered
+    slider.addEventListener("change", async () => {
+      if (probValue.textContent !== "—") {
+        await runPrediction();
+      }
+    });
+
+    document.getElementById("fillHighRiskBtn").addEventListener("click", () => {
+      form.Contract.value = "Month-to-month";
+      form.InternetService.value = "Fiber optic";
+      form.PaymentMethod.value = "Electronic check";
+      form.tenure.value = 2;
+      form.MonthlyCharges.value = 94.5;
+      form.TotalCharges.value = "189.0";
+      slider.value = "0.45";
+      thresholdValue.textContent = "0.45";
+    });
+
+    document.getElementById("fillBlankChargesBtn").addEventListener("click", () => {
+      form.tenure.value = 0;
+      form.Contract.value = "Two year";
+      form.MonthlyCharges.value = 20.0;
+      form.TotalCharges.value = "";
+    });
+  </script>
+</body>
+</html>

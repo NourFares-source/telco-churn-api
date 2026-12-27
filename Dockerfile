@@ -1,0 +1,22 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MODEL_PATH=/app/artifacts/churn_pipeline.joblib \
+    SCHEMA_PATH=/app/artifacts/feature_schema.json \
+    MODEL_NAME=telco-churn-classifier \
+    DEFAULT_THRESHOLD=0.5
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+COPY app ./app
+COPY artifacts ./artifacts
+COPY data/reference ./data/reference
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
